@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from agents import Agent
 
-from configs import DEFAULT_MODEL, get_persona
+from configs import DEFAULT_MODEL, get_persona, resolve_model
 
 from .context import EpisodeContext
-from .schemas import Recommendation, InterrogatorDecision
-from .tools import RESEARCH_TOOLS
+from .tools import (
+    RESEARCH_TOOLS,
+    finalize_on_tool_call,
+    submit_decision,
+    submit_recommendation,
+)
 
 
 def make_solo_agent(
@@ -19,9 +23,9 @@ def make_solo_agent(
     return Agent[EpisodeContext](
         name=f"SoloRecommender_{persona}",
         instructions=persona_cfg["solo_system"],
-        model=model,
-        tools=RESEARCH_TOOLS,
-        output_type=Recommendation,
+        model=resolve_model(model),
+        tools=[*RESEARCH_TOOLS, submit_recommendation],
+        tool_use_behavior=finalize_on_tool_call("submit_recommendation"),
     )
 
 
@@ -34,9 +38,9 @@ def make_research_agent(
     return Agent[EpisodeContext](
         name=name,
         instructions=persona_cfg["research_system"],
-        model=model,
-        tools=RESEARCH_TOOLS,
-        output_type=Recommendation,
+        model=resolve_model(model),
+        tools=[*RESEARCH_TOOLS, submit_recommendation],
+        tool_use_behavior=finalize_on_tool_call("submit_recommendation"),
     )
 
 
@@ -48,7 +52,7 @@ def make_interrogator_agent(
     return Agent[EpisodeContext](
         name=f"Interrogator_{persona}",
         instructions=persona_cfg["interrogator_system"],
-        model=model,
-        tools=RESEARCH_TOOLS,
-        output_type=InterrogatorDecision,
+        model=resolve_model(model),
+        tools=[*RESEARCH_TOOLS, submit_decision],
+        tool_use_behavior=finalize_on_tool_call("submit_decision"),
     )

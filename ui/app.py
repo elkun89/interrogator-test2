@@ -28,7 +28,7 @@ from experiment_agents import (
     stream_competitive_no_verifier,
     stream_competitive_with_verifier,
 )
-from configs import DEFAULT_MODEL, list_personas
+from configs import DEFAULT_MODEL, KIMI_MODEL, QWEN_MODEL, list_personas
 
 
 #one accent color per agent.
@@ -174,7 +174,7 @@ data_dir = st.sidebar.text_input(
     value="./marketplace_dataset",
     help="Directory containing the generated CSVs.",
 )
-_MODEL_OPTIONS = ["gpt-4o", "gpt-4o-mini", "gpt-5-mini", "gpt-5"]
+_MODEL_OPTIONS = [KIMI_MODEL, QWEN_MODEL, "gpt-4o", "gpt-4o-mini", "gpt-5-mini", "gpt-5"]
 if DEFAULT_MODEL not in _MODEL_OPTIONS:
     _MODEL_OPTIONS = [DEFAULT_MODEL] + _MODEL_OPTIONS
 model = st.sidebar.selectbox(

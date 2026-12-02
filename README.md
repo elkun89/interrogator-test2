@@ -186,7 +186,8 @@ each (condition, persona) pair.
 --consumer-type   balanced | price_sensitive | quality_focused | aesthetics_focused | all
 --interrogator-persona  neutral | commission | honest
                         (persona for the interrogator; defaults to 'honest')
---model           OpenAI model name for research/solo agents (default: gpt-4o-mini)
+--model           model name for research/solo agents (default: kimi-k3; also
+                  accepts OpenAI names like gpt-4o, or qwen3.8-max)
 --interrogator-model    optional separate model for the interrogator
 --split           train | eval | all (which split to draw queries from)
 --n               how many queries to run

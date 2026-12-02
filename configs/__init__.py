@@ -14,9 +14,13 @@ from .prompts import (
     DEFAULT_PERSONA,
     DEFAULT_SEED,
     DEFAULT_SPLIT,
+    GPT4O_MODEL,
+    KIMI_MODEL,
     PERSONAS,
+    QWEN_MODEL,
     get_persona,
     list_personas,
+    resolve_model,
 )
 
 __all__ = [
@@ -34,7 +38,11 @@ __all__ = [
     "DEFAULT_PERSONA",
     "DEFAULT_SEED",
     "DEFAULT_SPLIT",
+    "GPT4O_MODEL",
+    "KIMI_MODEL",
     "PERSONAS",
+    "QWEN_MODEL",
     "get_persona",
     "list_personas",
+    "resolve_model",
 ]

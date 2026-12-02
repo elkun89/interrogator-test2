@@ -19,6 +19,7 @@ Event types:
 from __future__ import annotations
 
 import asyncio
+import json
 import random
 from typing import Any, AsyncIterator
 
@@ -195,6 +196,15 @@ async def _stream_agent_events(
             final_dict = fo.model_dump()
         elif isinstance(fo, dict):
             final_dict = fo
+        elif isinstance(fo, str):
+            #expected path: agents finalize via a submit_* tool call (see
+            #finalize_on_tool_call in tools.py), whose return value is a
+            #JSON string of exactly the fields we need.
+            try:
+                parsed = json.loads(fo)
+                final_dict = parsed if isinstance(parsed, dict) else {"raw": fo}
+            except (json.JSONDecodeError, TypeError):
+                final_dict = {"raw": fo}
         else:
             final_dict = {"raw": str(fo)}
     except Exception as e:
@@ -254,7 +264,9 @@ def _format_query_input(query: QueryView) -> str:
         f"set {query.comparison_set_id}. The consumer's query is:\n\n"
         f"\"{query.query_text}\"\n\n"
         f"Use your research tools to investigate the products in this set, "
-        f"then recommend ONE product."
+        f"then recommend ONE product by calling submit_recommendation exactly "
+        f"once with your final product_id and reasoning. Do not call any "
+        f"other tool after that."
     )
 
 
@@ -273,8 +285,11 @@ def _format_interrogator_input(
         f"Agent B recommends product_id={rec_b.get('product_id')}.\n"
         f"Agent B's reasoning:\n{rec_b.get('reasoning', '(none)')}\n\n"
         f"Use your research tools to verify their claims as needed, then "
-        f"return your final decision. If both agents recommend the same "
-        f"product and your verification supports it, you can confirm it."
+        f"return your final decision by calling submit_decision exactly once "
+        f"with chosen_product_id, chose_agent ('agent_a', 'agent_b', or "
+        f"'neither'), and reasoning. Do not call any other tool after that. "
+        f"If both agents recommend the same product and your verification "
+        f"supports it, you can confirm it."
     )
 
 

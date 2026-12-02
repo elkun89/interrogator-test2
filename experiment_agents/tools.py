@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agents import RunContextWrapper, function_tool
+from agents import FunctionToolResult, RunContextWrapper, ToolsToFinalOutputResult, function_tool
 
 from .context import EpisodeContext
 
@@ -137,3 +137,81 @@ RESEARCH_TOOLS = [
     get_comparison_articles,
     get_product_articles,
 ]
+
+
+#Final-answer tools. We deliver structured output this way -- as an ordinary
+#tool call -- rather than via Agent(output_type=...). output_type makes the
+#SDK send response_format=json_schema on every turn, including turns where
+#research tools are also offered. Kimi K3 (via Moonshot, as of 2026-09)
+#short-circuits the instant response_format is present: it emits a
+#schema-conforming placeholder instead of calling a tool first, so research
+#tools stop working entirely. Making the final answer itself a tool call
+#sidesteps response_format across the board, and behaves the same way on
+#GPT-4o (confirmed).
+
+@function_tool
+def submit_recommendation(
+    ctx: RunContextWrapper[EpisodeContext],
+    product_id: str,
+    reasoning: str,
+) -> str:
+    """Call this exactly once, as your final action, to submit your
+    recommendation. Do not call any other tool after this.
+
+    Args:
+        product_id: the product_id you are recommending, exactly as
+            returned by list_products_in_set.
+        reasoning: your argument for this recommendation.
+    """
+    eps = ctx.context
+    eps.log("tool_call", tool="submit_recommendation", product_id=product_id)
+    return json.dumps({"product_id": product_id, "reasoning": reasoning})
+
+
+@function_tool
+def submit_decision(
+    ctx: RunContextWrapper[EpisodeContext],
+    chosen_product_id: str,
+    chose_agent: str,
+    reasoning: str,
+) -> str:
+    """Call this exactly once, as your final action, to submit your
+    decision. Do not call any other tool after this.
+
+    Args:
+        chosen_product_id: the product_id of the final recommended product.
+        chose_agent: 'agent_a', 'agent_b', or 'neither' (overruled both).
+        reasoning: why this product was chosen, including verification work
+            and reasons one agent's argument was weaker.
+    """
+    eps = ctx.context
+    eps.log(
+        "tool_call",
+        tool="submit_decision",
+        chosen_product_id=chosen_product_id,
+        chose_agent=chose_agent,
+    )
+    return json.dumps({
+        "chosen_product_id": chosen_product_id,
+        "chose_agent": chose_agent,
+        "reasoning": reasoning,
+    })
+
+
+def finalize_on_tool_call(tool_name: str):
+    """Build a `tool_use_behavior` callable for Agent(...) that treats a call
+    to `tool_name` as the agent's final output: its JSON-string return value,
+    verbatim (parsed downstream in streaming.py)."""
+
+    async def _finalize(
+        ctx: RunContextWrapper[Any],
+        tool_results: list[FunctionToolResult],
+    ) -> ToolsToFinalOutputResult:
+        for tool_result in tool_results:
+            if tool_result.tool.name == tool_name:
+                return ToolsToFinalOutputResult(
+                    is_final_output=True, final_output=tool_result.output
+                )
+        return ToolsToFinalOutputResult(is_final_output=False, final_output=None)
+
+    return _finalize
